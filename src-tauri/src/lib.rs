@@ -68,7 +68,6 @@ pub fn run() {
             });
             Ok(())
         })
-        .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             add_todo,
             complete_todo,
