@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 import { useKeyboardNavigation } from "./hooks/useKeyboardNavigation";
 import { Syncer } from "./Syncer";
 import { UndoHandler } from "./UndoHandler";
+import { useNewDay } from "./hooks/useNewDay";
 import { useOptimisticReducer } from "./hooks/useOptimisticReducer";
 import "./Form.css";
 
@@ -12,15 +13,17 @@ import type { AppState } from "./types";
 const appWindow = getCurrentWebviewWindow();
 
 type Props = {
+  initialDay: string;
   initialTodos: AppState;
 };
 
-export const Form = ({ initialTodos = {} }: Props) => {
+export const Form = ({ initialDay, initialTodos = {} }: Props) => {
   const [state, dispatch] = useOptimisticReducer(initialTodos);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useKeyboardNavigation(dispatch);
+  useNewDay(initialDay, dispatch);
 
   useEffect(() => {
     const unlisten = appWindow.onFocusChanged(({ payload: focused }) => {
@@ -76,6 +79,11 @@ export const Form = ({ initialTodos = {} }: Props) => {
     [dispatch]
   );
 
+  // Keyboard navigation and reordering count positions in this list
+  const shownTodos = Object.entries(state).filter(
+    ([, { isRemoved }]) => !isRemoved
+  );
+
   return (
     <div className="container">
       <div className="row">
@@ -86,13 +94,7 @@ export const Form = ({ initialTodos = {} }: Props) => {
       </div>
 
       <div className="todos-container">
-        {Object.keys(state).map((todoId, idx) => {
-          const { content, isComplete, isRemoved = false } = state[todoId];
-
-          if (isRemoved) {
-            return null;
-          }
-
+        {shownTodos.map(([todoId, { content, isComplete }], idx) => {
           return (
             <label
               className="todo"

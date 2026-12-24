@@ -69,8 +69,12 @@
 }
 
 .sync-container {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--color-hint);
   font-size: 0.8rem;
   padding-top: 0.5rem;
   text-align: right;
+}
+
+.syncer--error {
+  color: var(--color);
 }

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO dates (iso_date, day, month, year)\n            VALUES ($1, $2, $3, $4)\n            ON CONFLICT (iso_date) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "e45dff9cb35a53b2d9cabc15711bb448590d102f6c6b13db5f574a70bb30559e"
+}

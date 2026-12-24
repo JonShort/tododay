@@ -3,47 +3,57 @@
     windows_subsystem = "windows"
 )]
 
+use chrono::{Local, NaiveDate};
+use sql::DbError;
 use tauri::Manager;
 mod sql;
 
-#[tauri::command]
-async fn get_todos(db: tauri::State<'_, sql::DB>) -> Result<String, ()> {
-    Ok(db.get_todos().await.unwrap_or(String::from("{}")))
+fn today() -> NaiveDate {
+    Local::now().date_naive()
 }
 
 #[tauri::command]
-async fn get_ordering(db: tauri::State<'_, sql::DB>) -> Result<String, ()> {
-    Ok(db.get_ordering().await.unwrap_or(String::from("[]")))
+async fn get_todos(db: tauri::State<'_, sql::DB>) -> Result<String, DbError> {
+    db.get_todos(today()).await
 }
 
 #[tauri::command]
-async fn add_todo(db: tauri::State<'_, sql::DB>, id: String, content: String) -> Result<bool, ()> {
-    Ok(db.add_todo(&id, &content).await.is_ok())
+async fn get_ordering(db: tauri::State<'_, sql::DB>) -> Result<String, DbError> {
+    db.get_ordering().await
 }
 
 #[tauri::command]
-async fn complete_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<bool, ()> {
-    Ok(db.complete_todo(&id).await.is_ok())
+async fn add_todo(
+    db: tauri::State<'_, sql::DB>,
+    id: String,
+    content: String,
+) -> Result<(), DbError> {
+    db.add_todo(today(), &id, &content).await
 }
 
 #[tauri::command]
-async fn uncomplete_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<bool, ()> {
-    Ok(db.uncomplete_todo(&id).await.is_ok())
+async fn complete_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<(), DbError> {
+    db.complete_todo(&id).await
 }
 
 #[tauri::command]
-async fn remove_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<bool, ()> {
-    Ok(db.remove_todo(&id).await.is_ok())
+async fn uncomplete_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<(), DbError> {
+    db.uncomplete_todo(&id).await
 }
 
 #[tauri::command]
-async fn unremove_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<bool, ()> {
-    Ok(db.unremove_todo(&id).await.is_ok())
+async fn remove_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<(), DbError> {
+    db.remove_todo(&id).await
 }
 
 #[tauri::command]
-async fn set_ordering(db: tauri::State<'_, sql::DB>, order: String) -> Result<bool, ()> {
-    Ok(db.set_ordering(&order).await.is_ok())
+async fn unremove_todo(db: tauri::State<'_, sql::DB>, id: String) -> Result<(), DbError> {
+    db.unremove_todo(&id).await
+}
+
+#[tauri::command]
+async fn set_ordering(db: tauri::State<'_, sql::DB>, order: String) -> Result<(), DbError> {
+    db.set_ordering(&order).await
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -53,7 +63,6 @@ pub fn run() {
             tauri::async_runtime::block_on(async {
                 let db = sql::DB::new(app).await.unwrap();
                 db.run_migrations().await.unwrap();
-                db.setup_todays_todos().await.unwrap();
 
                 app.manage(db);
             });

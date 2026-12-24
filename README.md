@@ -44,6 +44,15 @@ To package and install the application:
 cargo tauri build
 ```
 
+### Tests
+
+```bash
+npm test                   # the UI in WebKit, against a fake backend
+cd src-tauri && cargo test # the database rules, against temporary databases
+```
+
+The UI tests need Playwright's WebKit, once: `npx playwright install webkit`
+
 ### Offline SQLx and the database
 
 This project uses [SQLx](https://crates.io/crates/sqlx) to interact with the SQLite database powering the backend. If any changes are made to the prepared SQL queries in this project, the [offline SQLx file](./src-tauri/sqlx-data.json) must also be updated (to allow for compile-time checks).

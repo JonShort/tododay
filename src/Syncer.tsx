@@ -1,66 +1,36 @@
-import { useEffect, useReducer } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { useEffect } from "react";
 
+import { save, useSaveStatus } from "./saves";
 import type { AppState } from "./types";
 
 type Props = {
   appState: AppState;
 };
 
-type SyncStatus = "INIT" | "IDLE" | "SYNCING";
-
-type ReducerState = {
-  syncStatus: SyncStatus;
-  lastSyncTime: string;
-};
-
-type ReducerAction = "START_SYNCING" | "FINISH_SYNCING";
-
-const getCurrentTime = () => new Date().toLocaleTimeString(navigator.language);
-
-const reducer = (state: ReducerState, action: ReducerAction): ReducerState => {
-  switch (action) {
-    case "START_SYNCING": {
-      return {
-        ...state,
-        syncStatus: "SYNCING",
-      };
-    }
-
-    case "FINISH_SYNCING": {
-      return {
-        syncStatus: "IDLE",
-        lastSyncTime: getCurrentTime(),
-      };
-    }
-
-    default: {
-      return { ...state };
-    }
-  }
-};
-
-const initialReducerState: ReducerState = {
-  syncStatus: "IDLE",
-  lastSyncTime: getCurrentTime(),
-};
-
 export const Syncer = ({ appState }: Props) => {
-  const [state, dispatch] = useReducer(reducer, initialReducerState);
+  const { hasFailed, isSaving, isStale, lastSaveTime } = useSaveStatus();
 
   useEffect(() => {
-    dispatch("START_SYNCING");
-
-    invoke("set_ordering", {
-      order: JSON.stringify(Object.keys(appState)),
-    }).then(() => {
-      dispatch("FINISH_SYNCING");
-    });
+    save("set_ordering", { order: JSON.stringify(Object.keys(appState)) });
   }, [appState]);
 
-  if (state.syncStatus === "SYNCING") {
+  if (hasFailed) {
+    return (
+      <span className="syncer syncer--error">
+        some changes couldn't be saved
+      </span>
+    );
+  }
+
+  if (isStale) {
+    return (
+      <span className="syncer syncer--error">couldn't load today's list</span>
+    );
+  }
+
+  if (isSaving) {
     return <span className="syncer">syncing...</span>;
   }
 
-  return <span className="syncer">last synced at {state.lastSyncTime}</span>;
+  return <span className="syncer">last synced at {lastSaveTime}</span>;
 };
