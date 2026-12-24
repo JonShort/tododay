@@ -31,6 +31,11 @@ command needs a case there too. Rules about days and todos belong in the Rust te
 the date in, as the commands do. CI (`.github/workflows/test-on-pr.yml`) runs both suites, the
 linters and the app builds on pull requests.
 
+CI is where someone else's code is most likely to get in, so in workflows use only GitHub's own actions
+(`actions/*`), pinned to a full commit with the version in a comment. For anything else, run a tool that's
+in a lockfile or already on GitHub's runners. Keep `permissions` read-only, give pull requests no secrets,
+and never use `pull_request_target`.
+
 One-time setup for Rust/Tauri work:
 
 ```bash
