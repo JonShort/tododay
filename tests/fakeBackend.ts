@@ -15,11 +15,19 @@ export type FakeBackend = {
   failing: string[];
   /** While set, `get_todos` takes its snapshot but does not answer */
   holdLoads: boolean;
+  /** While set, `add_todo` neither saves nor answers */
+  holdAdds: boolean;
 };
 
 declare global {
   interface Window {
     backend: FakeBackend;
+    __TAURI_INTERNALS__: {
+      invoke: (
+        command: string,
+        args?: Record<string, unknown>
+      ) => Promise<unknown>;
+    };
   }
 }
 
@@ -48,6 +56,7 @@ export const installFakeBackend = (
         calls: [],
         failing,
         holdLoads: false,
+        holdAdds: false,
       };
       for (const { id, content = id, isComplete = false } of seeds) {
         backend.rows[id] = {
@@ -77,14 +86,17 @@ export const installFakeBackend = (
             ensureDay();
             const todos = Object.fromEntries(
               Object.entries(rows)
-                .filter(([, row]) => row.day === today() && !row.isRemoved)
+                .filter(
+                  ([, row]) =>
+                    !row.isRemoved && (row.day === today() || !row.isComplete)
+                )
                 .map(([id, { content, isComplete }]) => [
                   id,
                   { content, isComplete },
                 ])
             );
             while (backend.holdLoads) {
-              await new Promise((r) => requestAnimationFrame(r));
+              await new Promise((r) => setTimeout(r, 10));
             }
             return JSON.stringify(todos);
           }
@@ -94,6 +106,9 @@ export const installFakeBackend = (
             backend.ordering = JSON.parse(args.order);
             return true;
           case "add_todo":
+            while (backend.holdAdds) {
+              await new Promise((r) => setTimeout(r, 10));
+            }
             ensureDay();
             rows[args.id] = {
               content: args.content,

@@ -175,6 +175,20 @@ test.describe("database errors", () => {
   });
 });
 
+test("a failed save of the order is forgotten once the order is saved", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(status(page)).toContainText("last synced at");
+  await page.evaluate(() => (window.backend.failing = ["set_ordering"]));
+  await box(page, "b").focus();
+  await page.keyboard.press("Alt+ArrowUp");
+  await expect(status(page)).toHaveText("some changes couldn't be saved");
+  await page.evaluate(() => (window.backend.failing = []));
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(status(page)).toContainText("last synced at");
+});
+
 test.describe("when the day changes while the app is open", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 0, 31, 23, 50) });
@@ -220,6 +234,33 @@ test.describe("when the day changes while the app is open", () => {
     await page.evaluate(() => (window.backend.holdLoads = false));
     await page.clock.runFor(1000);
     await expect(todos(page)).toHaveText(["a", "d", "e"]);
+  });
+
+  test("a todo added while the load waits for saves is kept", async ({
+    page,
+  }) => {
+    // "e" keeps the load waiting, and "f" is added meanwhile. The load must
+    // then wait for "f" too, even though it was added before the read began
+    await page.evaluate(() => (window.backend.holdAdds = true));
+    await add(page, "e");
+    await page.clock.runFor("11:00");
+    await page.evaluate(() => {
+      const { invoke } = window.__TAURI_INTERNALS__;
+      let adds = 0;
+      window.__TAURI_INTERNALS__.invoke = (command, args) => {
+        // hold "f" for longer than "e"
+        if (command === "add_todo" && ++adds === 1) {
+          return new Promise((r) => setTimeout(r, 5000)).then(() =>
+            invoke(command, args)
+          );
+        }
+        return invoke(command, args);
+      };
+    });
+    await add(page, "f");
+    await page.evaluate(() => (window.backend.holdAdds = false));
+    await page.clock.runFor(10_000);
+    await expect(todos(page)).toHaveText(["a", "d", "e", "f"]);
   });
 
   test("a failed load keeps the list, says so, and is retried", async ({

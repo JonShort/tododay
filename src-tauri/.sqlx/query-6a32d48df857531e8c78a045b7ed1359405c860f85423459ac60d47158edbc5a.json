@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT todo_id,content,is_complete FROM todos WHERE modify_date = $1 AND is_removed = 0",
+  "query": "\n            SELECT todo_id,content,is_complete FROM todos\n            WHERE is_removed = 0 AND (is_complete = 0 OR modify_date = $1)\n            ",
   "describe": {
     "columns": [
       {
@@ -28,5 +28,5 @@
       false
     ]
   },
-  "hash": "d38074ee3d0dcdb3e44d804b5336a2d54df0e9b8b9b8a8e315abfd0accf4a194"
+  "hash": "6a32d48df857531e8c78a045b7ed1359405c860f85423459ac60d47158edbc5a"
 }

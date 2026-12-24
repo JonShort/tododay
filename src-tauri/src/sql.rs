@@ -202,12 +202,19 @@ impl DB {
         Ok(())
     }
 
+    /// Everything unfinished, and what was finished today.
+    ///
+    /// Unfinished todos normally have today's date already, but not if the date
+    /// has gone back, or if they were unticked after their day ended.
     pub async fn get_todos(&self, today: NaiveDate) -> Result<String, DbError> {
         self.ensure_day_started(today).await?;
 
         let iso = today.to_string();
         let todays_todos = sqlx::query!(
-            "SELECT todo_id,content,is_complete FROM todos WHERE modify_date = $1 AND is_removed = 0",
+            "
+            SELECT todo_id,content,is_complete FROM todos
+            WHERE is_removed = 0 AND (is_complete = 0 OR modify_date = $1)
+            ",
             iso
         )
         .fetch_all(&self.connection_pool)
@@ -267,18 +274,18 @@ db_error_from!(
 );
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use serde_json::{json, Value};
     use std::future::Future;
     use std::sync::atomic::{AtomicU32, Ordering};
 
-    fn date(iso: &str) -> NaiveDate {
+    pub fn date(iso: &str) -> NaiveDate {
         iso.parse().unwrap()
     }
 
     /// Runs `test` against a new, migrated database file of its own
-    fn with_db<F: Future<Output = ()>>(test: impl FnOnce(DB) -> F) {
+    pub fn with_db<F: Future<Output = ()>>(test: impl FnOnce(DB) -> F) {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let dir = std::env::temp_dir().join(format!(
             "tododay-test-{}-{}",
@@ -296,6 +303,15 @@ mod tests {
         });
 
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    pub async fn break_tables(db: &DB) {
+        for table in ["todos", "ordering"] {
+            sqlx::query(&format!("DROP TABLE {table}"))
+                .execute(&db.connection_pool)
+                .await
+                .unwrap();
+        }
     }
 
     async fn todos(db: &DB, today: NaiveDate) -> Value {
@@ -361,6 +377,24 @@ mod tests {
     }
 
     #[test]
+    fn unfinished_todos_are_never_hidden() {
+        with_db(|db| async move {
+            let (first, second) = (date("2026-01-31"), date("2026-02-01"));
+            db.add_todo(first, "open", "open").await.unwrap();
+            db.add_todo(first, "done", "done").await.unwrap();
+            db.complete_todo("done").await.unwrap();
+            db.get_todos(second).await.unwrap();
+
+            // The date goes back, by flying west or correcting the clock
+            assert!(todos(&db, first).await.get("open").is_some());
+
+            // Unticked after its day has ended
+            db.uncomplete_todo("done").await.unwrap();
+            assert!(todos(&db, second).await.get("done").is_some());
+        });
+    }
+
+    #[test]
     fn a_day_can_be_started_from_several_places_at_once() {
         with_db(|db| async move {
             let (first, second) = (date("2026-01-31"), date("2026-02-01"));
@@ -385,14 +419,7 @@ mod tests {
             let day = date("2026-01-31");
             // Start the day, so that it's the queries below that fail
             db.get_todos(day).await.unwrap();
-            sqlx::query("DROP TABLE todos")
-                .execute(&db.connection_pool)
-                .await
-                .unwrap();
-            sqlx::query("DROP TABLE ordering")
-                .execute(&db.connection_pool)
-                .await
-                .unwrap();
+            break_tables(&db).await;
 
             let error = db.get_todos(day).await.unwrap_err();
             assert!(error.to_string().contains("no such table"), "{error}");

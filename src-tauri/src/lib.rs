@@ -82,3 +82,45 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+
+/// The rules are tested in `sql.rs`. These are for what the commands add
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sql::tests::{break_tables, date, with_db};
+
+    #[test]
+    fn commands_use_the_current_date() {
+        with_db(|db| async move {
+            db.add_todo(date("2020-01-01"), "old", "old").await.unwrap();
+            db.complete_todo("old").await.unwrap();
+            let app = tauri::test::mock_app();
+            app.manage(db);
+
+            add_todo(app.state(), "new".into(), "new".into())
+                .await
+                .unwrap();
+            let todos = get_todos(app.state()).await.unwrap();
+            assert!(todos.contains("new") && !todos.contains("old"), "{todos}");
+        });
+    }
+
+    #[test]
+    fn commands_pass_on_database_errors() {
+        with_db(|db| async move {
+            break_tables(&db).await;
+            let app = tauri::test::mock_app();
+            app.manage(db);
+            let id = || String::from("a");
+
+            assert!(get_todos(app.state()).await.is_err());
+            assert!(get_ordering(app.state()).await.is_err());
+            assert!(set_ordering(app.state(), id()).await.is_err());
+            assert!(add_todo(app.state(), id(), id()).await.is_err());
+            assert!(complete_todo(app.state(), id()).await.is_err());
+            assert!(uncomplete_todo(app.state(), id()).await.is_err());
+            assert!(remove_todo(app.state(), id()).await.is_err());
+            assert!(unremove_todo(app.state(), id()).await.is_err());
+        });
+    }
+}

@@ -6,8 +6,10 @@ import { invoke } from "@tauri-apps/api/core";
  * so this is what knows whether they worked.
  */
 type SaveStatus = {
-  /** Something on screen isn't in the database, and won't be */
+  /** A change to a todo is on screen but isn't in the database, and won't be */
   hasFailed: boolean;
+  /** The same for the order, until the next time it saves */
+  hasOrderFailed: boolean;
   /** A new day has started but its list couldn't be read. Tried again later */
   isStale: boolean;
   isSaving: boolean;
@@ -18,6 +20,7 @@ const getCurrentTime = () => new Date().toLocaleTimeString(navigator.language);
 
 let status: SaveStatus = {
   hasFailed: false,
+  hasOrderFailed: false,
   isStale: false,
   isSaving: false,
   lastSaveTime: getCurrentTime(),
@@ -34,12 +37,20 @@ const update = (changes: Partial<SaveStatus>) => {
 export const save = (command: string, args: Record<string, unknown>) => {
   count += 1;
 
+  // Each save of the order replaces the whole of it, so it makes up for an
+  // earlier one that failed. Nothing does that for the other commands
+  const isOrder = command === "set_ordering";
+
   const write = invoke(command, args)
     .then(
-      () => update({ lastSaveTime: getCurrentTime() }),
+      () =>
+        update({
+          lastSaveTime: getCurrentTime(),
+          ...(isOrder && { hasOrderFailed: false }),
+        }),
       (error: unknown) => {
         console.error(`${command} failed:`, error);
-        update({ hasFailed: true });
+        update(isOrder ? { hasOrderFailed: true } : { hasFailed: true });
       }
     )
     .finally(() => {
@@ -58,7 +69,11 @@ export const hasFailedSaves = () => status.hasFailed;
 /** Runs `read` so that its result includes every change made so far */
 export const readAfterSaves = async <T>(read: () => Promise<T>): Promise<T> => {
   for (;;) {
-    await Promise.all(pending);
+    // More can be added while waiting
+    while (pending.size > 0) {
+      await Promise.all(pending);
+    }
+
     const countBefore = count;
     const result = await read();
 

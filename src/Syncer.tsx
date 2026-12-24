@@ -8,13 +8,14 @@ type Props = {
 };
 
 export const Syncer = ({ appState }: Props) => {
-  const { hasFailed, isSaving, isStale, lastSaveTime } = useSaveStatus();
+  const { hasFailed, hasOrderFailed, isSaving, isStale, lastSaveTime } =
+    useSaveStatus();
 
   useEffect(() => {
     save("set_ordering", { order: JSON.stringify(Object.keys(appState)) });
   }, [appState]);
 
-  if (hasFailed) {
+  if (hasFailed || hasOrderFailed) {
     return (
       <span className="syncer syncer--error">
         some changes couldn't be saved
