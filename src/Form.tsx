@@ -1,26 +1,68 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { nanoid } from "nanoid";
 
 import { useKeyboardNavigation } from "./hooks/useKeyboardNavigation";
+import { Pad } from "./Pad";
+import { PenBox, PenText } from "./Pen";
 import { Syncer } from "./Syncer";
 import { UndoHandler } from "./UndoHandler";
+import { useNewDay } from "./hooks/useNewDay";
 import { useOptimisticReducer } from "./hooks/useOptimisticReducer";
+import { useTornSheet } from "./hooks/useTornSheet";
 import "./Form.css";
 
-import type { AppState } from "./types";
+import type { AppState, StateItem } from "./types";
 const appWindow = getCurrentWebviewWindow();
 
+/** What the page says when there's nothing left to do */
+const Note = ({ todos }: { todos: [string, StateItem][] }) => {
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  const isAllDone =
+    todos.length > 0 && todos.every(([, { isComplete }]) => isComplete);
+
+  // It's below the todos, so in a long list it would be out of sight
+  useEffect(() => {
+    if (isAllDone) {
+      doneRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isAllDone]);
+
+  if (todos.length === 0) {
+    return (
+      <p className="note note--below">
+        Nothing for today yet.
+        <br />
+        <span className="note--hint">Type a todo above and press Return.</span>
+      </p>
+    );
+  }
+
+  if (isAllDone) {
+    return (
+      <p className="note note--below" ref={doneRef}>
+        That's everything for today!
+        <br />
+        <span className="note--hint">Tomorrow starts with a fresh page.</span>
+      </p>
+    );
+  }
+
+  return null;
+};
+
 type Props = {
+  initialDay: string;
   initialTodos: AppState;
 };
 
-export const Form = ({ initialTodos = {} }: Props) => {
+export const Form = ({ initialDay, initialTodos = {} }: Props) => {
   const [state, dispatch] = useOptimisticReducer(initialTodos);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useKeyboardNavigation(dispatch);
+  const day = useNewDay(initialDay, dispatch);
 
   useEffect(() => {
     const unlisten = appWindow.onFocusChanged(({ payload: focused }) => {
@@ -76,26 +118,45 @@ export const Form = ({ initialTodos = {} }: Props) => {
     [dispatch]
   );
 
+  // Keyboard navigation and reordering count positions in this list
+  const shownTodos = useMemo(
+    () => Object.entries(state).filter(([, { isRemoved }]) => !isRemoved),
+    [state]
+  );
+  const sheet = useMemo(() => ({ day, todos: shownTodos }), [day, shownTodos]);
+  const torn = useTornSheet(sheet);
+
   return (
-    <div className="container">
-      <div className="row">
-        <form onSubmit={handleSubmit} method="POST" ref={formRef}>
-          <input name="todo" placeholder="Enter your todo..." ref={inputRef} />
-          <button type="submit">Add</button>
-        </form>
-      </div>
+    <Pad day={day} torn={torn}>
+      <form
+        className="add"
+        method="POST"
+        onSubmit={handleSubmit}
+        ref={formRef}
+      >
+        <label className="add__label">
+          <svg aria-hidden className="add__plus" viewBox="0 0 24 24">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <input
+            aria-label="Add a todo"
+            autoComplete="off"
+            className="add__input"
+            name="todo"
+            placeholder="Add a todo"
+            ref={inputRef}
+          />
+          <button className="add__button" type="submit">
+            Add
+          </button>
+        </label>
+      </form>
 
-      <div className="todos-container">
-        {Object.keys(state).map((todoId, idx) => {
-          const { content, isComplete, isRemoved = false } = state[todoId];
-
-          if (isRemoved) {
-            return null;
-          }
-
+      <div className="page__lines">
+        {shownTodos.map(([todoId, { content, isComplete }], idx) => {
           return (
             <label
-              className="todo"
+              className="todo line"
               draggable
               onDragOver={(ev) => ev.preventDefault()}
               onDragStart={(ev) => {
@@ -120,28 +181,41 @@ export const Form = ({ initialTodos = {} }: Props) => {
             >
               <input
                 checked={isComplete}
+                className="todo__checkbox"
                 id={todoId}
                 data-n={idx}
                 onChange={() => handleCheck(todoId, isComplete)}
                 type="checkbox"
               />
-              <span className="todo__content">{content}</span>
+              <PenBox id={todoId} isTicked={isComplete} />
+              <PenText
+                className="todo__content"
+                id={todoId}
+                isRuledOut={isComplete}
+              >
+                {content}
+              </PenText>
               <button
+                aria-label={`Delete ${content}`}
                 className="button__del"
                 onClick={() => handleRemove(todoId)}
               >
-                x
+                <svg aria-hidden viewBox="0 0 16 16">
+                  <path d="M3 3l10 10M13 3L3 13" />
+                </svg>
               </button>
             </label>
           );
         })}
+
+        <Note todos={shownTodos} />
       </div>
 
-      <div className="sync-container">
+      <div className="footer">
         <Syncer appState={state} />
+        {/* Deleted todos are gone for good on a new day, so start again */}
+        <UndoHandler dispatch={dispatch} key={day} />
       </div>
-
-      <UndoHandler dispatch={dispatch} />
-    </div>
+    </Pad>
   );
 };

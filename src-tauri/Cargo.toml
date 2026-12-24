@@ -1,6 +1,6 @@
 [package]
 name = "tododay"
-version = "1.0.0"
+version = "2.0.0"
 description = "Desktop application designed to make daily todos simple "
 authors = ["JonShort"]
 license = "MIT"
@@ -21,20 +21,14 @@ serde_json = { version = "1.0", features = ["preserve_order"] }
 serde = { version = "1.0", features = ["derive"] }
 tauri = { version = "2", features = [] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-tauri-plugin-shell = "2"
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
 
 [dependencies.sqlx]
-version = "0.8"
+version = "0.9"
 default-features = false
-features = ["macros", "migrate", "runtime-tokio-rustls", "sqlite"]
-
-[features]
-# by default Tauri runs in production mode
-# when `tauri dev` runs it is executed with `cargo run --no-default-features` if `devPath` is an URL
-default = ["custom-protocol"]
-# this feature is used used for production builds where `devPath` points to the filesystem
-# DO NOT remove this
-custom-protocol = ["tauri/custom-protocol"]
+features = ["macros", "migrate", "runtime-tokio", "sqlite"]
 
 [profile.release]
 strip = true # Automatically strip symbols from the binary.

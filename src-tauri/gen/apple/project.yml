@@ -51,8 +51,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 0.0.1
-        CFBundleVersion: 0.0.1
+        CFBundleShortVersionString: 2.0.0
+        CFBundleVersion: 2.0.0
     entitlements:
       path: tododay_iOS/tododay_iOS.entitlements
     scheme:

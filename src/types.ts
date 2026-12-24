@@ -25,12 +25,26 @@ export type UNREMOVE = {
 };
 
 export type MOVE = {
+  /** Position in the list as shown, so not counting removed todos */
   destinationIndex: number;
   id: string;
   type: "MOVE";
 };
 
-export type Action = ADD | COMPLETE | UNCOMPLETE | REMOVE | UNREMOVE | MOVE;
+/** Replaces the whole list with what's in the database */
+export type LOAD = {
+  todos: AppState;
+  type: "LOAD";
+};
+
+export type Action =
+  | ADD
+  | COMPLETE
+  | UNCOMPLETE
+  | REMOVE
+  | UNREMOVE
+  | MOVE
+  | LOAD;
 
 export type StateItem = {
   addedAt: number;

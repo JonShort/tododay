@@ -1,0 +1,13 @@
+# The actions are pinned to a commit, so they only get fixes when that's changed
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # A hacked release is usually noticed within days, so don't take new ones
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]

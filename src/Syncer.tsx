@@ -1,66 +1,46 @@
-import { useEffect, useReducer } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { useEffect } from "react";
 
+import { save, useSaveStatus } from "./saves";
 import type { AppState } from "./types";
 
 type Props = {
   appState: AppState;
 };
 
-type SyncStatus = "INIT" | "IDLE" | "SYNCING";
-
-type ReducerState = {
-  syncStatus: SyncStatus;
-  lastSyncTime: string;
-};
-
-type ReducerAction = "START_SYNCING" | "FINISH_SYNCING";
-
-const getCurrentTime = () => new Date().toLocaleTimeString(navigator.language);
-
-const reducer = (state: ReducerState, action: ReducerAction): ReducerState => {
-  switch (action) {
-    case "START_SYNCING": {
-      return {
-        ...state,
-        syncStatus: "SYNCING",
-      };
-    }
-
-    case "FINISH_SYNCING": {
-      return {
-        syncStatus: "IDLE",
-        lastSyncTime: getCurrentTime(),
-      };
-    }
-
-    default: {
-      return { ...state };
-    }
-  }
-};
-
-const initialReducerState: ReducerState = {
-  syncStatus: "IDLE",
-  lastSyncTime: getCurrentTime(),
-};
-
 export const Syncer = ({ appState }: Props) => {
-  const [state, dispatch] = useReducer(reducer, initialReducerState);
+  const { hasFailed, hasOrderFailed, isSaving, isStale, lastSaveTime } =
+    useSaveStatus();
 
   useEffect(() => {
-    dispatch("START_SYNCING");
-
-    invoke("set_ordering", {
-      order: JSON.stringify(Object.keys(appState)),
-    }).then(() => {
-      dispatch("FINISH_SYNCING");
-    });
+    save("set_ordering", { order: JSON.stringify(Object.keys(appState)) });
   }, [appState]);
 
-  if (state.syncStatus === "SYNCING") {
-    return <span className="syncer">syncing...</span>;
+  if (hasFailed || hasOrderFailed) {
+    return (
+      <span className="syncer syncer--error">
+        Some changes couldn't be saved
+      </span>
+    );
   }
 
-  return <span className="syncer">last synced at {state.lastSyncTime}</span>;
+  if (isStale) {
+    return (
+      <span className="syncer syncer--error">Couldn't load today's list</span>
+    );
+  }
+
+  if (isSaving) {
+    return <span className="syncer">Saving...</span>;
+  }
+
+  // Nothing on the page, so nothing to say about it
+  if (Object.values(appState).every(({ isRemoved }) => isRemoved)) {
+    return null;
+  }
+
+  return (
+    <span className="syncer" title={`Last saved at ${lastSaveTime}`}>
+      Saved
+    </span>
+  );
 };

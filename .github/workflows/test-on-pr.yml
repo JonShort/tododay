@@ -2,52 +2,103 @@ name: "test-on-pr"
 
 on: [pull_request]
 
-# This workflow will build your tauri app without uploading it anywhere.
+# Pull requests can come from anyone, and what they run comes from many places,
+# so this has no secrets, can only read, and uses only GitHub's own actions.
+# They are pinned to a commit, because a tag can be moved to different code
+permissions:
+  contents: read
 
 jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    env:
+      # check SQL against src-tauri/.sqlx, as there is no database here
+      SQLX_OFFLINE: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: setup node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      - name: install Rust stable
+        run: rustup toolchain install stable --profile minimal --no-self-update --component clippy,rustfmt
+
+      - name: install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: install frontend dependencies
+        run: npm ci --ignore-scripts
+
+      - name: lint frontend
+        run: npm run lint
+
+      # The Rust code needs the built frontend (dist) to compile
+      - name: typecheck and build frontend
+        run: npm run build
+
+      - name: test frontend
+        run: |
+          node_modules/.bin/playwright install --with-deps webkit
+          npm test
+
+      - name: check Rust formatting
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: lint Rust
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: test Rust
+        working-directory: src-tauri
+        run: cargo test --locked
+
+  # Builds the app without uploading it anywhere.
   test-tauri:
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: "macos-latest" # for Arm based macs (M1 and above).
+            rust-args: "--target aarch64-apple-darwin"
             args: "--target aarch64-apple-darwin --bundles app"
           - platform: "macos-latest" # for Intel based macs.
+            rust-args: "--target x86_64-apple-darwin"
             args: "--target x86_64-apple-darwin --bundles app"
-          - platform: "ubuntu-22.04" # for Tauri v1 you could replace this with ubuntu-20.04.
-            args: ""
+          - platform: "ubuntu-22.04" # an older version, so that the build runs on more systems
+            # Not an AppImage: making one downloads tools that aren't pinned
+            args: "--bundles deb,rpm"
           # - platform: "windows-latest"
           #   args: ""
 
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
 
       - name: install Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+        run: rustup toolchain install stable --profile minimal --no-self-update ${{ matrix.rust-args }}
 
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04' # This must match the platform value defined above.
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-        # webkitgtk 4.0 is for Tauri v1 - webkitgtk 4.1 is for Tauri v2.
-        # You can remove the one that doesn't apply to your app to speed up the workflow a bit.
 
       - name: install frontend dependencies
-        run: npm install # change this to npm, pnpm or bun depending on which one you use.
+        run: npm ci --ignore-scripts
 
-      # If tagName and releaseId are omitted tauri-action will only build the app and won't try to upload any assets.
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          args: ${{ matrix.args }}
+      - name: build the app
+        run: node_modules/.bin/tauri build ${{ matrix.args }} -- --locked

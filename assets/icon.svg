@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 824">
+  <!-- The app's pad. It fills the square: scripts/icons.mjs cuts out the shape each system wants -->
+  <defs>
+    <linearGradient id="stub" x2="0" y2="1">
+      <stop stop-color="#a4f0d1"/>
+      <stop offset="1" stop-color="#6fddb0"/>
+    </linearGradient>
+    <linearGradient id="header" x2="0" y2="1">
+      <stop stop-color="#8fe8c4"/>
+      <stop offset="1" stop-color="#5fcfa1"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#eff4f0"/>
+    </linearGradient>
+    <linearGradient id="under-header" x2="0" y2="1">
+      <stop stop-color="#16382c" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#16382c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#6d7478"/>
+      <stop offset=".36" stop-color="#fff"/>
+      <stop offset=".62" stop-color="#bcc3c7"/>
+      <stop offset="1" stop-color="#585e62"/>
+    </linearGradient>
+    <linearGradient id="bend" x2="0" y2="1">
+      <stop stop-color="#1c2422" stop-opacity=".6"/>
+      <stop offset=".45" stop-color="#1c2422" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="hole" cy=".35">
+      <stop offset=".3" stop-color="#0d1c17"/>
+      <stop offset="1" stop-color="#2c5548"/>
+    </radialGradient>
+    <filter id="soft" x="-60" y="-60" width="140" height="280" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".3" numOctaves="3"/>
+      <feColorMatrix values="0 0 0 0 .3  0 0 0 0 .35  0 0 0 0 .33  .3 .3 0 0 -.25"/>
+    </filter>
+    <linearGradient id="ink" x2=".6" y2="1">
+      <stop stop-color="#2c4596"/>
+      <stop offset="1" stop-color="#17255a"/>
+    </linearGradient>
+    <pattern id="perforations" width="25.75" height="12" patternUnits="userSpaceOnUse" y="172">
+      <circle cx="12.875" cy="6" r="4.5" fill="#1d6148" fill-opacity=".75"/>
+    </pattern>
+    <clipPath id="sheet"><rect width="824" height="750" y="0" rx="185"/><rect width="824" height="400"/></clipPath>
+    <g id="wire">
+      <circle cy="121" r="31" fill="#fff" fill-opacity=".5"/>
+      <circle cy="117" r="31" fill="url(#hole)"/>
+      <path d="M-4 -40V124M28 -40V124" stroke="#0d3a2b" stroke-opacity=".35" stroke-width="18" stroke-linecap="round" filter="url(#soft)"/>
+      <g fill="url(#metal)">
+        <rect x="-25" y="-20" width="19" height="149" rx="9.5"/>
+        <rect x="6" y="-20" width="19" height="149" rx="9.5"/>
+      </g>
+      <path d="M-25 0h19v80h-19zM6 0h19v80h-19z" fill="url(#bend)"/>
+    </g>
+  </defs>
+
+  <!-- the sheets underneath -->
+  <rect width="824" height="824" fill="#2c5548"/>
+  <path d="M0 0H824V615A185 185 0 0 1 639 800H185A185 185 0 0 1 0 615Z" fill="#6fddb0"/>
+  <path d="M0 0H824V598A185 185 0 0 1 639 783H185A185 185 0 0 1 0 598Z" fill="#c79f00"/>
+  <path d="M0 0H824V591A185 185 0 0 1 639 776H185A185 185 0 0 1 0 591Z" fill="#ffd300"/>
+  <path d="M0 0H824V573A185 185 0 0 1 639 758H185A185 185 0 0 1 0 573Z" fill="#8d9b94"/>
+
+  <!-- the top sheet -->
+  <g clip-path="url(#sheet)">
+    <rect y="250" width="824" height="500" fill="url(#paper)"/>
+    <rect y="250" width="824" height="500" filter="url(#grain)"/>
+    <path d="M0 362H824M0 474H824M0 586H824M0 698H824" stroke="#b9d0df" stroke-width="7"/>
+    <path d="M150 250V750" stroke="#eba0af" stroke-width="8"/>
+    <rect y="250" width="824" height="34" fill="url(#under-header)"/>
+    <rect y="178" width="824" height="74" fill="url(#header)"/>
+    <rect width="824" height="178" fill="url(#stub)"/>
+    <rect y="172" width="824" height="12" fill="url(#perforations)"/>
+    <path d="M0 250H824" stroke="#2f8f6b" stroke-width="5"/>
+  </g>
+
+  <g transform="translate(160)"><use href="#wire"/></g>
+  <g transform="translate(286)"><use href="#wire"/></g>
+  <g transform="translate(412)"><use href="#wire"/></g>
+  <g transform="translate(538)"><use href="#wire"/></g>
+  <g transform="translate(664)"><use href="#wire"/></g>
+
+  <!-- the box and tick, as drawn in src/Pen.tsx -->
+  <g transform="translate(-22 14)" fill="none" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M272 356C356 346 462 346 548 353C554 442 553 566 546 672C458 680 358 680 271 673C263 578 264 464 272 356Z" stroke-width="28"/>
+    <path d="M334 496C368 524 394 562 416 610C466 484 556 372 684 302" stroke-width="50"/>
+  </g>
+</svg>

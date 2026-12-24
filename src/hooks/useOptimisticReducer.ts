@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer } from "react";
-import { invoke } from "@tauri-apps/api/core";
 
+import { save } from "../saves";
 import type { Action, AppState, OptimisticDispatch } from "../types";
 
 export const appStateReducer = (state: AppState, action: Action) => {
@@ -39,8 +39,16 @@ export const appStateReducer = (state: AppState, action: Action) => {
     case "MOVE": {
       const { [action.id]: todoToMove, ...otherState } = state;
 
+      // e.g. a new day was loaded while the todo was being dragged
+      if (!todoToMove) {
+        return state;
+      }
+
       const listOfTodos = Object.entries(otherState);
-      listOfTodos.splice(action.destinationIndex, 0, [action.id, todoToMove]);
+      const shownTodos = listOfTodos.filter(([, todo]) => !todo.isRemoved);
+      const nextTodo = shownTodos[action.destinationIndex];
+      const index = nextTodo ? listOfTodos.indexOf(nextTodo) : listOfTodos.length;
+      listOfTodos.splice(index, 0, [action.id, todoToMove]);
 
       const reorderedTodos: AppState = {};
       for (const [id, value] of listOfTodos) {
@@ -76,6 +84,10 @@ export const appStateReducer = (state: AppState, action: Action) => {
       return newState;
     }
 
+    case "LOAD": {
+      return action.todos;
+    }
+
     default: {
       return { ...state };
     }
@@ -85,39 +97,27 @@ export const appStateReducer = (state: AppState, action: Action) => {
 const mirrorInDb = (action: Action) => {
   switch (action.type) {
     case "ADD": {
-      invoke("add_todo", { id: action.id, content: action.content }).then(
-        () => {
-          // nothing
-        }
-      );
+      save("add_todo", { id: action.id, content: action.content });
       break;
     }
 
     case "COMPLETE": {
-      invoke("complete_todo", { id: action.id }).then(() => {
-        // nothing
-      });
+      save("complete_todo", { id: action.id });
       break;
     }
 
     case "UNCOMPLETE": {
-      invoke("uncomplete_todo", { id: action.id }).then(() => {
-        // nothing
-      });
+      save("uncomplete_todo", { id: action.id });
       break;
     }
 
     case "REMOVE": {
-      invoke("remove_todo", { id: action.id }).then(() => {
-        // nothing
-      });
+      save("remove_todo", { id: action.id });
       break;
     }
 
     case "UNREMOVE": {
-      invoke("unremove_todo", { id: action.id }).then(() => {
-        // nothing
-      });
+      save("unremove_todo", { id: action.id });
       break;
     }
 

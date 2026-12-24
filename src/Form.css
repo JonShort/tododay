@@ -1,49 +1,129 @@
-.todos-container {
-  flex-grow: 1;
-  margin: 6vh 0;
-  overflow: auto;
-  padding: 0 2vw;
+.add {
+  border-bottom: 1px solid var(--edge);
+  box-sizing: border-box;
+  flex: none;
+  height: 54px;
+}
 
-  /* https://css-tricks.com/books/greatest-css-tricks/scroll-shadows/ */
-  background:
-    /* Shadow Cover TOP */ linear-gradient(
-        var(--bkg) 30%,
-        rgba(255, 255, 255, 0)
-      )
-      center top,
-    /* Shadow Cover BOTTOM */
-      linear-gradient(rgba(255, 255, 255, 0), var(--bkg) 70%) center bottom,
-    /* Shadow TOP */
-      radial-gradient(
-        farthest-side at 50% 0,
-        rgba(var(--color-rgb), 0.3),
-        rgba(var(--color-rgb), 0)
-      )
-      center top,
-    /* Shadow BOTTOM */
-      radial-gradient(
-        farthest-side at 50% 100%,
-        rgba(var(--color-rgb), 0.3),
-        rgba(var(--color-rgb), 0)
-      )
-      center bottom;
+.add__label {
+  align-items: center;
+  cursor: text;
+  display: flex;
+  height: 100%;
+  padding: 0 14px 0 20px;
+}
 
-  background-repeat: no-repeat;
-  background-size: 100% 40px, 100% 40px, 100% 14px, 100% 14px;
-  background-attachment: local, local, scroll, scroll;
+.add__plus {
+  fill: none;
+  flex: none;
+  height: 24px;
+  margin-right: 18px;
+  stroke: var(--ink-hint);
+  stroke-linecap: round;
+  stroke-width: 2;
+  width: 28px;
+}
+
+.add__input {
+  flex: 1;
+  height: 44px;
+  min-width: 0;
+}
+
+/* The caret is enough to show that it has the focus */
+.add__input:focus-visible {
+  outline: none;
+}
+
+.add__input::placeholder {
+  color: var(--ink-hint);
+  opacity: 1;
+}
+
+.add__button {
+  background: linear-gradient(rgba(255, 255, 255, 0.5), transparent)
+    var(--sheet);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 2px 3px rgba(0, 0, 0, 0.25);
+  color: var(--on-colour);
+  flex: none;
+  font: 700 15px / 20px var(--font-print);
+  height: 34px;
+  margin-left: 12px;
+  padding: 0 16px;
+}
+
+.add__button:active {
+  transform: translateY(1px);
+}
+
+/* Until something is typed there is nothing to add */
+.add__input:placeholder-shown ~ .add__button {
+  visibility: hidden;
 }
 
 .todo {
-  align-items: center;
-  border-bottom: 1px solid rgba(var(--color-rgb), 0.3);
   cursor: pointer;
-  display: flex;
-  padding: 1vh 2vw;
+  position: relative;
 }
 
 .todo:hover,
 .todo:focus-within {
-  background: rgba(var(--color-rgb), 0.08);
+  background: var(--highlight);
+}
+
+/* The drawn box is what's seen. This one is over it, for clicks and focus */
+.todo__checkbox {
+  cursor: pointer;
+  height: var(--line);
+  left: 20px;
+  opacity: 0;
+  position: absolute;
+  top: 0;
+  width: 28px;
+}
+
+/* Goes round the whole row, clear of the tick */
+.todo__checkbox:focus-visible ~ .todo__content::before {
+  border-radius: 8px;
+  content: "";
+  inset: 2px -40px 2px -62px;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  pointer-events: none;
+  position: absolute;
+}
+
+.button__del {
+  color: var(--ink-hint);
+  flex: none;
+  height: var(--line);
+  margin-left: -18px;
+  opacity: 0;
+  width: 44px;
+}
+
+.button__del svg {
+  display: block;
+  fill: none;
+  height: 14px;
+  margin: auto;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  width: 14px;
+}
+
+.button__del:hover,
+.button__del:focus-visible {
+  color: var(--ink);
+}
+
+.button__del:focus-visible {
+  outline-offset: -4px;
 }
 
 .todo:hover .button__del,
@@ -51,26 +131,47 @@
   opacity: 1;
 }
 
-.todo .todo__content {
-  -webkit-hyphens: auto;
-  cursor: pointer;
-  flex-grow: 1;
-  hyphens: auto;
-  overflow-wrap: anywhere;
-  padding: 0.7rem;
-  word-break: normal;
+.note--below {
+  /* clear of where the page fades out */
+  scroll-margin-bottom: var(--line);
 }
 
-.button__del {
-  background: rgba(var(--bkg-rgb), 0.8);
-  color: rgba(var(--color-rgb), 0.5);
-  opacity: 0;
-  padding: 0.5rem 0.75rem;
+.todo + .note--below {
+  margin-top: var(--line);
 }
 
-.sync-container {
-  color: rgba(255, 255, 255, 0.3);
-  font-size: 0.8rem;
-  padding-top: 0.5rem;
-  text-align: right;
+.footer {
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  color: var(--ink-hint);
+  display: flex;
+  flex: none;
+  font: 14px / 20px var(--font-print);
+  gap: 12px;
+  height: 43px;
+  justify-content: space-between;
+  padding: 0 8px 0 20px;
+}
+
+.syncer--error {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.undo-message {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.undo-button {
+  color: var(--ink);
+  font-weight: 700;
+  height: 43px;
+  padding: 0 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.undo-button:focus-visible {
+  outline-offset: -6px;
 }
