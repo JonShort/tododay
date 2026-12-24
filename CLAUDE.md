@@ -23,7 +23,8 @@ cd src-tauri && cargo test  # database tests, each against its own temporary fil
 
 UI tests live in `tests/`. `tests/fakeBackend.ts` stands in for the Rust commands, so a new or changed
 command needs a case there too. Rules about days and todos belong in the Rust tests in `sql.rs`: pass
-the date in, as the commands do. CI only builds the app; it doesn't run either suite yet.
+the date in, as the commands do. CI (`.github/workflows/test-on-pr.yml`) runs both suites, the
+linters and the app builds on pull requests.
 
 One-time setup for Rust/Tauri work:
 
@@ -33,19 +34,21 @@ cargo install tauri-cli
 
 ### Editing SQL queries (`src-tauri/src/sql.rs`)
 
-Queries use `sqlx::query!`, which is checked against the live schema at compile time via a cached
-`.sqlx` offline data directory (`src-tauri/.sqlx`). After changing any query, regenerate it or the
-build will fail in CI/for other contributors:
+Queries use `sqlx::query!`, which is checked at compile time against cached query data in
+`src-tauri/.sqlx`. After changing a query or a migration, regenerate it or the build will fail in
+CI. Use a scratch database made from the migrations, never the user's own:
 
 ```bash
 cd src-tauri
-cargo install sqlx-cli --no-default-features --features native-tls,sqlite  # once
-cargo sqlx prepare --database-url sqlite:///path/to/tododay.db
+export DATABASE_URL=sqlite:///tmp/tododay-prepare.db
+cargo sqlx database reset -y && cargo sqlx prepare
 ```
 
-The DB must already exist (run the app once) — see `architecture/database.md` for the path and
-more detail. New schema changes go in `src-tauri/migrations/` as timestamped `.sql` files; SQLx
-runs them automatically on app startup (`DB::run_migrations`).
+New schema changes go in `src-tauri/migrations/` as timestamped `.sql` files; SQLx runs them
+automatically on app startup (`DB::run_migrations`).
+
+To run the real app without touching the user's todos, give it another identifier, e.g.
+`cargo tauri dev --config '{"identifier":"com.tododay.scratch"}'`.
 
 ## Architecture
 
