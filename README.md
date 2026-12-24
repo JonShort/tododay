@@ -10,11 +10,7 @@ tododay is designed with the following principles in mind:
 - Completing a list of todos is satisfying
 - Starting each day with a clear plan is productive
 
-<img src="assets/usage-diagram.svg" alt="usage" />
-
-## Version 2
-
-Your list is now a wire-bound pad. Finished todos are ruled out by hand, each day gets a fresh sheet, and it follows your computer's light or dark mode.
+Your list is a wire-bound pad. Finished todos are ruled out by hand, each day gets a fresh sheet, and it follows your computer's light or dark mode.
 
 <p>
   <img src="assets/screenshot-ticking.jpg" width="32%" alt="A todo list on a mint notepad for Thursday 11 June. Two todos are ticked and ruled out in ink, and a third is being ruled out." />
