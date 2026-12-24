@@ -31,7 +31,7 @@ declare global {
   }
 }
 
-type Seed = { id: string; content?: string; isComplete?: boolean };
+export type Seed = { id: string; content?: string; isComplete?: boolean };
 
 /**
  * Stands in for src-tauri: the same commands, with the day taken from the

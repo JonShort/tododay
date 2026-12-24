@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { loadTodos } from "../loadTodos";
 import { hasFailedSaves, setIsStale } from "../saves";
@@ -20,11 +20,16 @@ export const getDay = () => {
  *
  * This checks the date regularly, rather than setting one timer for midnight,
  * because timers don't run while the computer sleeps.
+ *
+ * Returns the day that the list is for, which is still the day before when the
+ * new day couldn't be loaded.
  */
 export const useNewDay = (
   initialDay: string,
   dispatch: OptimisticDispatch<LOAD>
 ) => {
+  const [shownDay, setShownDay] = useState(initialDay);
+
   useEffect(() => {
     let loadedDay = initialDay;
     let isLoading = false;
@@ -46,6 +51,7 @@ export const useNewDay = (
         if (!isUnmounted && !hasFailedSaves()) {
           dispatch({ todos, type: "LOAD" });
           loadedDay = day;
+          setShownDay(day);
           setIsStale(false);
         }
       } catch (error) {
@@ -67,4 +73,6 @@ export const useNewDay = (
       document.removeEventListener("visibilitychange", check);
     };
   }, [dispatch, initialDay]);
+
+  return shownDay;
 };

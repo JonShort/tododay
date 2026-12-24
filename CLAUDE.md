@@ -71,7 +71,7 @@ a mirror to update, not the primary read path for interactions:
    state change. Positions (`destinationIndex`, `data-n`) count the todos shown, not removed ones.
 4. Deletes are soft: `REMOVE`/`UNREMOVE` just flip an `isRemoved` flag (both locally and in the
    `todos.is_removed` column). `useUndo` listens for a `TODO_REMOVED` DOM `CustomEvent` (raised by
-   the reducer's `raiseUndoEvent`) and dispatches `UNREMOVE` on Cmd/Ctrl+Z. The hint shows for 2s, but undo keeps working after that.
+   the reducer's `raiseUndoEvent`) and dispatches `UNREMOVE` on Cmd/Ctrl+Z. The hint, with its Undo button, shows for 6s, but Cmd/Ctrl+Z keeps working after that, until the day changes.
    Rows actually flagged `is_removed` are hard-deleted when the next day starts
    (`DB::ensure_day_started`), not immediately.
 
@@ -108,13 +108,33 @@ objects) that the frontend parses directly into `AppState/string[]` — keep the
 struct's field names (`content`, `isComplete`) in sync with `src/types.ts::StateItem` if you touch
 either side.
 
+### The look: a wire-bound pad
+
+The window is a notepad: one sheet per day, torn off when the day changes. Jon chose this over plainer
+versions for its whimsy, so keep new parts in the same spirit (ink, paper, handwriting), and don't use
+the icon's orange (#FF9100) in the UI. Mint and yellow sheets alternate by day.
+
+- `style.css` has the colours, light and dark, and `--line`, the gap between ruled lines. Everything on
+  the page has to be a multiple of `--line` tall, or the writing comes off the lines.
+- `Pen.tsx` draws the boxes, ticks and the strokes that rule a todo out. There is one stroke per line of
+  text, so it measures the text, again when its width changes and when the font has loaded.
+- Drawing is done with CSS transitions, not animations, because React moves DOM nodes when reordering,
+  and that would restart an animation. Only ticking may draw.
+- The font is Kalam (SIL Open Font License), bundled from `@fontsource/kalam`, Latin only.
+- WebKit doesn't send `loadingdone` for fonts (use `document.fonts.ready`), and sometimes draws blurred
+  inset shadows wrongly (use gradients).
+- Only one vite dev server can run per project: use `vite preview` for a second.
+
 ### Frontend structure
 
 - `App.tsx` — initial load/merge of todos + ordering, then hands off to `Form`.
+- `Pad.tsx` — the pad around everything: wires, the date, the page, and the sheet being torn off.
+- `Pen.tsx` — hand-drawn boxes and text that gets ruled out.
 - `Form.tsx` — owns the reducer, renders the input + todo list, wires up drag-and-drop reordering.
-- `Syncer.tsx` — fire-and-forget persistence of ordering; also renders the "last synced" indicator and
+- `Syncer.tsx` — fire-and-forget persistence of ordering; also renders "Saved" and
   save/load errors.
-- `UndoHandler.tsx` / `hooks/useUndo.ts` — soft-delete undo banner + Cmd/Ctrl+Z handling.
+- `UndoHandler.tsx` / `hooks/useUndo.ts` — soft-delete Undo button + Cmd/Ctrl+Z handling.
+- `hooks/useTornSheet.ts` — keeps yesterday's sheet for as long as it takes to tear it off.
 - `hooks/useKeyboardNavigation.ts` — Up/Down to move focus between todos, Alt+Up/Down to reorder
   (with wraparound at list ends).
 - `types.ts` — the `Action` union is the single place that defines what state transitions exist;

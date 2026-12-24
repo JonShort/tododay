@@ -12,6 +12,7 @@ type SaveStatus = {
   hasOrderFailed: boolean;
   /** A new day has started but its list couldn't be read. Tried again later */
   isStale: boolean;
+  /** A save is taking long enough to be worth mentioning */
   isSaving: boolean;
   lastSaveTime: string;
 };
@@ -25,7 +26,10 @@ let status: SaveStatus = {
   isSaving: false,
   lastSaveTime: getCurrentTime(),
 };
+const SLOW_SAVE_IN_MS = 300;
+
 let count = 0;
+let slowSaveTimer: ReturnType<typeof setTimeout> | undefined;
 const pending = new Set<Promise<void>>();
 const listeners = new Set<() => void>();
 
@@ -55,11 +59,19 @@ export const save = (command: string, args: Record<string, unknown>) => {
     )
     .finally(() => {
       pending.delete(write);
-      update({ isSaving: pending.size > 0 });
+
+      if (pending.size === 0) {
+        clearTimeout(slowSaveTimer);
+        slowSaveTimer = undefined;
+        update({ isSaving: false });
+      }
     });
 
   pending.add(write);
-  update({ isSaving: true });
+  slowSaveTimer ??= setTimeout(
+    () => update({ isSaving: true }),
+    SLOW_SAVE_IN_MS
+  );
 };
 
 export const setIsStale = (isStale: boolean) => update({ isStale });

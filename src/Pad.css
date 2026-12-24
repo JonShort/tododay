@@ -1,0 +1,195 @@
+.desk {
+  box-sizing: border-box;
+  height: 100vh;
+  overflow: hidden;
+  padding: 10px 10px 18px;
+  position: relative;
+}
+
+/* Each day's sheet is the other colour from the one before */
+.day--mint {
+  --sheet: var(--mint);
+  --next-sheet: var(--yellow);
+}
+
+.day--yellow {
+  --sheet: var(--yellow);
+  --next-sheet: var(--mint);
+}
+
+.pad {
+  border-radius: 8px;
+  /* the edges of the sheets underneath, then the pad's own shadow */
+  box-shadow:
+    0 5px 0 -2px var(--next-sheet),
+    0 6px 0 -2px rgba(0, 0, 0, 0.35),
+    0 10px 0 -4px var(--sheet),
+    0 11px 0 -4px rgba(0, 0, 0, 0.35),
+    0 15px 0 -6px var(--next-sheet),
+    0 8px 18px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  position: relative;
+}
+
+/* The strip that stays on the pad when a sheet is torn off */
+.pad__stub {
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0.42) 1.1px, transparent 1.6px) 0
+      100% / 8px 3px repeat-x,
+    linear-gradient(rgba(255, 255, 255, 0.35), transparent 50%) var(--sheet);
+  border-radius: 8px 8px 0 0;
+  flex: none;
+  height: 35px;
+  position: relative;
+  z-index: 2;
+}
+
+.pad__wires {
+  /* from the top of the window, as if they carried on round the back */
+  background:
+    url("./wire.svg") 0 0 / 42px 42px round no-repeat,
+    radial-gradient(circle at 50% 27px, var(--hole) 6px, transparent 6.7px) 0
+      0 / 42px 42px round no-repeat,
+    radial-gradient(
+        circle at 50% 28px,
+        rgba(255, 255, 255, 0.45) 6px,
+        transparent 6.7px
+      )
+      0 0 / 42px 42px round no-repeat;
+  height: 42px;
+  left: 6px;
+  position: absolute;
+  right: 6px;
+  top: -10px;
+}
+
+.page {
+  background:
+    linear-gradient(var(--grain-cover), var(--grain-cover)),
+    url("./grain.svg") var(--paper);
+  border-radius: 0 0 8px 8px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.page__date {
+  align-items: center;
+  background: linear-gradient(
+      rgba(255, 255, 255, 0.28),
+      transparent 60%,
+      rgba(0, 0, 0, 0.05)
+    )
+    var(--sheet);
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+  box-sizing: border-box;
+  color: var(--on-colour);
+  flex: none;
+  font: 400 min(24px, 6.4vw) / var(--line) var(--font-print);
+  height: 54px;
+  letter-spacing: -0.01em;
+  margin: 0;
+  overflow: hidden;
+  padding: 9px 20px;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  white-space: nowrap;
+}
+
+.page__weekday {
+  font-weight: 700;
+}
+
+/* The part with ruled lines and a margin */
+.page__lines {
+  background:
+    linear-gradient(
+      90deg,
+      transparent 57px,
+      var(--margin) 57px,
+      var(--margin) 58.5px,
+      transparent 58.5px
+    ),
+    repeating-linear-gradient(
+      transparent 0 calc(var(--line) - 1px),
+      var(--rule) calc(var(--line) - 1px) var(--line)
+    );
+  background-attachment: local;
+  flex: 1;
+  /* fades out at the bottom, so that a long list clearly goes on */
+  -webkit-mask: linear-gradient(#000 calc(100% - 26px), transparent);
+  mask: linear-gradient(#000 calc(100% - 26px), transparent);
+  min-height: 0;
+  overflow: hidden auto;
+  padding-bottom: 40px;
+}
+
+.note {
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0 20px 0 66px;
+}
+
+.note--hint {
+  color: var(--ink-hint);
+}
+
+/* Only worth saying if it takes long enough to be read */
+.note--loading {
+  animation: appear 0.2s 0.4s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.torn {
+  animation: tear-off 0.85s cubic-bezier(0.5, 0, 0.8, 0.6) both;
+  bottom: 0;
+  filter: drop-shadow(0 -1px 8px rgba(0, 0, 0, 0.38));
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 33px;
+  transform-origin: 0 0;
+  z-index: 1;
+}
+
+.torn .page {
+  height: 100%;
+  /* half of each perforation */
+  -webkit-mask: radial-gradient(circle at 4px 0, transparent 2.4px, #000 2.9px)
+    0 0 / 8px 100%;
+  mask: radial-gradient(circle at 4px 0, transparent 2.4px, #000 2.9px) 0 0 /
+    8px 100%;
+}
+
+.torn .page__lines {
+  margin-top: 54px;
+  -webkit-mask: none;
+  mask: none;
+  overflow: hidden;
+}
+
+/* the width of the delete button, so that the lines break in the same places */
+.torn .line {
+  padding-right: 44px;
+}
+
+@keyframes tear-off {
+  22% {
+    transform: rotate(3deg) translateY(6px);
+  }
+
+  100% {
+    transform: rotate(18deg) translate(60px, 120vh);
+  }
+}

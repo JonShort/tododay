@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { OptimisticDispatch, UNREMOVE } from "../types";
 
-const TWO_SECONDS_IN_MS = 2000;
+const HINT_TIME_IN_MS = 6000;
 
 const isValidCustomEvent = (ev: Event): ev is CustomEvent<string> => {
   return "detail" in ev && typeof ev.detail === "string";
@@ -10,7 +10,25 @@ const isValidCustomEvent = (ev: Event): ev is CustomEvent<string> => {
 
 export const useUndo = (dispatch: OptimisticDispatch<UNREMOVE>) => {
   const stack = useRef<string[]>([]);
-  const [showUndoUI, setShowUndoUI] = useState(false);
+  // The number of deletes so far, so that each one shows the hint afresh
+  const [removals, setRemovals] = useState(0);
+  const [hiddenAt, setHiddenAt] = useState(0);
+  const showUndoUI = removals > hiddenAt;
+
+  const undo = useCallback(() => {
+    const itemToUndo = stack.current.pop();
+
+    if (!itemToUndo) {
+      // nothing to undo
+      return;
+    }
+
+    dispatch({
+      id: itemToUndo,
+      type: "UNREMOVE",
+    });
+    setHiddenAt(removals);
+  }, [dispatch, removals]);
 
   useEffect(() => {
     const handleEvent = (ev: Event) => {
@@ -19,7 +37,7 @@ export const useUndo = (dispatch: OptimisticDispatch<UNREMOVE>) => {
       }
 
       stack.current.push(ev.detail);
-      setShowUndoUI(true);
+      setRemovals((n) => n + 1);
     };
 
     document.addEventListener("TODO_REMOVED", handleEvent);
@@ -34,22 +52,9 @@ export const useUndo = (dispatch: OptimisticDispatch<UNREMOVE>) => {
       const isCmdOrCtrlDepressed =
         ev.getModifierState("Meta") || ev.getModifierState("Control");
 
-      if (ev.key !== "z" || !isCmdOrCtrlDepressed) {
-        return;
+      if (ev.key === "z" && isCmdOrCtrlDepressed) {
+        undo();
       }
-
-      const itemToUndo = stack.current.pop();
-
-      if (!itemToUndo) {
-        // nothing to undo
-        return;
-      }
-
-      dispatch({
-        id: itemToUndo,
-        type: "UNREMOVE",
-      });
-      setShowUndoUI(false);
     };
 
     document.addEventListener("keydown", handleKeyDown);
@@ -57,21 +62,17 @@ export const useUndo = (dispatch: OptimisticDispatch<UNREMOVE>) => {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [dispatch]);
+  }, [undo]);
 
   useEffect(() => {
-    if (!showUndoUI) {
-      return;
-    }
-
     const t = setTimeout(() => {
-      setShowUndoUI(false);
-    }, TWO_SECONDS_IN_MS);
+      setHiddenAt(removals);
+    }, HINT_TIME_IN_MS);
 
     return () => {
       clearTimeout(t);
     };
-  }, [showUndoUI]);
+  }, [removals]);
 
-  return useMemo(() => showUndoUI, [showUndoUI]);
+  return { showUndoUI, undo };
 };

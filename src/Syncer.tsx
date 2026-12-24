@@ -18,20 +18,29 @@ export const Syncer = ({ appState }: Props) => {
   if (hasFailed || hasOrderFailed) {
     return (
       <span className="syncer syncer--error">
-        some changes couldn't be saved
+        Some changes couldn't be saved
       </span>
     );
   }
 
   if (isStale) {
     return (
-      <span className="syncer syncer--error">couldn't load today's list</span>
+      <span className="syncer syncer--error">Couldn't load today's list</span>
     );
   }
 
   if (isSaving) {
-    return <span className="syncer">syncing...</span>;
+    return <span className="syncer">Saving...</span>;
   }
 
-  return <span className="syncer">last synced at {lastSaveTime}</span>;
+  // Nothing on the page, so nothing to say about it
+  if (Object.values(appState).every(({ isRemoved }) => isRemoved)) {
+    return null;
+  }
+
+  return (
+    <span className="syncer" title={`Last saved at ${lastSaveTime}`}>
+      Saved
+    </span>
+  );
 };

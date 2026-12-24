@@ -1,0 +1,91 @@
+/* A todo's box and words. Todos on the page and on a torn-off sheet use it */
+.line {
+  align-items: flex-start;
+  display: flex;
+  gap: 18px;
+  padding-left: 20px;
+}
+
+.pen-box {
+  display: block;
+  flex: none;
+  height: var(--line);
+  overflow: visible;
+  width: 28px;
+}
+
+.pen-box path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+}
+
+.pen-text {
+  flex: 1;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  position: relative;
+  transition: color 0.2s;
+}
+
+.pen-text--ruled-out {
+  color: var(--ink-hint);
+  /* once the pen has been through all of it */
+  transition: color 0.3s calc(var(--tick-time) + var(--rule-out-time));
+}
+
+.pen-text__strokes {
+  height: 100%;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+.pen-text__strokes path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-linecap: round;
+  stroke-width: 1.7;
+}
+
+/*
+ * Every stroke has a pathLength of 1, and is there from the start with its dash
+ * pushed out of sight. Ticking slides the dash in, which draws it. These are
+ * transitions so that only a change draws anything: a todo that is loaded or
+ * moved is simply shown as it is.
+ */
+.pen-stroke {
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+  transition: stroke-dashoffset 0.15s;
+}
+
+.pen-stroke--drawn {
+  stroke-dashoffset: 0;
+}
+
+.pen-box .pen-stroke {
+  stroke: var(--pen);
+  stroke-width: 3;
+}
+
+.pen-box .pen-stroke--drawn {
+  transition: stroke-dashoffset var(--tick-time) ease-out;
+}
+
+.pen-text__strokes .pen-stroke--drawn {
+  transition: stroke-dashoffset var(--stroke-time)
+    cubic-bezier(0.4, 0.1, 0.6, 0.9)
+    calc(var(--tick-time) + var(--stroke-delay));
+}
+
+:root {
+  --tick-time: 0.2s;
+}
