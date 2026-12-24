@@ -12,6 +12,22 @@ tododay is designed with the following principles in mind:
 
 <img src="assets/usage-diagram.svg" alt="usage" />
 
+## Version 2
+
+Your list is now a wire-bound pad. Finished todos are ruled out by hand, each day gets a fresh sheet, and it follows your computer's light or dark mode.
+
+<p>
+  <img src="assets/screenshot-ticking.jpg" width="32%" alt="A todo list on a mint notepad for Thursday 11 June. Two todos are ticked and ruled out in ink, and a third is being ruled out." />
+  <img src="assets/screenshot-new-day.jpg" width="32%" alt="Thursday's sheet being torn off the pad, with Friday's yellow sheet underneath. The unfinished todo is carried over." />
+  <img src="assets/screenshot-dark.jpg" width="32%" alt="The same notepad in dark mode, with white ink on dark paper." />
+</p>
+
+- **Tick a todo** and the pen rules it out, line by line
+- **A new day** tears off the old sheet. Unfinished todos move to the new one, and finished ones go
+- **Drag todos** to reorder them, or use <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>
+- **Removed something by mistake?** <kbd>Cmd</kbd> / <kbd>Ctrl</kbd> + <kbd>Z</kbd> brings it back
+- **Everything stays on your computer**, in a SQLite database. There are no accounts, and it doesn't use the network
+
 ## Installation
 
 At the moment this project is compile-from-source only :raised_hands:

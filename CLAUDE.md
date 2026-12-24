@@ -22,6 +22,7 @@ cargo tauri build   # package the full desktop app
 npm run lint       # oxlint
 npm test           # UI tests (Playwright, WebKit) against a fake backend
 npm run icons      # remake every icon file and the README banner from the drawings in assets/
+npm run screenshots # retake the README's pictures, with made-up todos, after changing the look
 cd src-tauri && cargo test  # database tests, each against its own temporary file
 ```
 
@@ -50,6 +51,12 @@ cargo sqlx database reset -y && cargo sqlx prepare
 
 New schema changes go in `src-tauri/migrations/` as timestamped `.sql` files; SQLx runs them
 automatically on app startup (`DB::run_migrations`).
+
+### Changing the version
+
+Keep it the same in `package.json` (`npm version X --no-git-tag-version` does the lockfile too),
+`src-tauri/tauri.conf.json` (the one the app shows), `src-tauri/Cargo.toml` with its lockfile, and
+`project.yml` and `tododay_iOS/Info.plist` in `src-tauri/gen/apple`.
 
 ### The user's real todos
 
