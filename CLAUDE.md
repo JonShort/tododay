@@ -18,6 +18,7 @@ npm run build      # tsc typecheck + vite build
 cargo tauri build   # package the full desktop app
 npm run lint       # oxlint
 npm test           # UI tests (Playwright, WebKit) against a fake backend
+npm run icons      # remake every icon file and the README banner from the drawings in assets/
 cd src-tauri && cargo test  # database tests, each against its own temporary file
 ```
 
@@ -112,7 +113,7 @@ either side.
 
 The window is a notepad: one sheet per day, torn off when the day changes. Jon chose this over plainer
 versions for its whimsy, so keep new parts in the same spirit (ink, paper, handwriting), and don't use
-the icon's orange (#FF9100) in the UI. Mint and yellow sheets alternate by day.
+the old icon's orange (#FF9100). Mint and yellow sheets alternate by day.
 
 - `style.css` has the colours, light and dark, and `--line`, the gap between ruled lines. Everything on
   the page has to be a multiple of `--line` tall, or the writing comes off the lines.
@@ -121,6 +122,11 @@ the icon's orange (#FF9100) in the UI. Mint and yellow sheets alternate by day.
 - Drawing is done with CSS transitions, not animations, because React moves DOM nodes when reordering,
   and that would restart an animation. Only ticking may draw.
 - The font is Kalam (SIL Open Font License), bundled from `@fontsource/kalam`, Latin only.
+- The icon is the same pad: `assets/icon.svg`, with `icon-small.svg` for 32px and under, except on
+  macOS. Don't edit the files in `src-tauri/icons`: change the drawings and run `npm run icons`. macOS 26
+  puts an icon on a grey plate if it isn't a rounded square, or has its own 16 or 32px pictures, so the
+  pad fills the square and `icon.icns` leaves those out. (`assets/*.afdesign` are the
+  originals of the old orange icon and banner.)
 - WebKit doesn't send `loadingdone` for fonts (use `document.fonts.ready`), and sometimes draws blurred
   inset shadows wrongly (use gradients).
 - Only one vite dev server can run per project: use `vite preview` for a second.

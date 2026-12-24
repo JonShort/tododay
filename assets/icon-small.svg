@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 824">
+  <!-- icon.svg with only what can still be seen at 32 pixels or fewer -->
+  <defs>
+    <linearGradient id="header" x2="0" y2="1">
+      <stop stop-color="#93ebc8"/>
+      <stop offset="1" stop-color="#5fcfa1"/>
+    </linearGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#9aa1a5"/>
+      <stop offset=".45" stop-color="#fff"/>
+      <stop offset="1" stop-color="#7b8287"/>
+    </linearGradient>
+    <g id="wire">
+      <circle cy="134" r="52" fill="#1d3f33"/>
+      <rect x="-37" y="-40" width="74" height="184" rx="37" fill="url(#metal)"/>
+    </g>
+  </defs>
+  <rect width="824" height="824" fill="#ffd300"/>
+  <path d="M0 0H824V565A185 185 0 0 1 639 750H185A185 185 0 0 1 0 565Z" fill="#fcfdfb"/>
+  <rect width="824" height="236" fill="url(#header)"/>
+  <path d="M0 236H824" stroke="#2f8f6b" stroke-width="16"/>
+  <g transform="translate(190)"><use href="#wire"/></g>
+  <g transform="translate(412)"><use href="#wire"/></g>
+  <g transform="translate(634)"><use href="#wire"/></g>
+  <path d="M206 476L364 634L642 334" fill="none" stroke="#1c2e66" stroke-linecap="round" stroke-linejoin="round" stroke-width="104"/>
+</svg>

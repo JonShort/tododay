@@ -3,10 +3,10 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import "./Pen.css";
 
 /** How fast a todo is ruled out, however long it is, up to a limit */
-const PIXELS_PER_MS = 0.6;
-const MAX_TIME_IN_MS = 1100;
+const PIXELS_PER_MS = 0.78;
+const MAX_TIME_IN_MS = 850;
 /** From the end of one line of a todo to the start of the next */
-const PEN_LIFT_IN_MS = 60;
+const PEN_LIFT_IN_MS = 45;
 
 /** Numbers from 0 to 1 that look random but are always the same for an id */
 const getWobble = (id: string) => {

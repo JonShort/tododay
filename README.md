@@ -1,6 +1,6 @@
 # tododay
 
-<img src="assets/splash.webp" alt="tododay" />
+<img src="assets/banner.png" alt="tododay" />
 
 ## What is tododay?
 
