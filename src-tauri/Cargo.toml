@@ -27,9 +27,9 @@ tauri-plugin-shell = "2"
 tauri = { version = "2", features = ["test"] }
 
 [dependencies.sqlx]
-version = "0.8"
+version = "0.9"
 default-features = false
-features = ["macros", "migrate", "runtime-tokio-rustls", "sqlite"]
+features = ["macros", "migrate", "runtime-tokio", "sqlite"]
 
 [features]
 # by default Tauri runs in production mode

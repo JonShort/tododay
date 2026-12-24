@@ -306,11 +306,8 @@ pub mod tests {
     }
 
     pub async fn break_tables(db: &DB) {
-        for table in ["todos", "ordering"] {
-            sqlx::query(&format!("DROP TABLE {table}"))
-                .execute(&db.connection_pool)
-                .await
-                .unwrap();
+        for sql in ["DROP TABLE todos", "DROP TABLE ordering"] {
+            sqlx::query(sql).execute(&db.connection_pool).await.unwrap();
         }
     }
 
