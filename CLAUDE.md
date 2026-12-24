@@ -7,6 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 tododay is a Tauri 2 desktop app: a React/TypeScript frontend (`src/`) driving a Rust backend
 (`src-tauri/`) that persists todos in a local SQLite database via SQLx.
 
+Jon wants it to stay lightweight and local-only: no accounts, no network, and a good reason for each new
+dependency. The repo is public, so make up the todos in tests and pictures; never copy real ones.
+
 ## Commands
 
 Run all commands from the repo root unless noted.
@@ -48,8 +51,19 @@ cargo sqlx database reset -y && cargo sqlx prepare
 New schema changes go in `src-tauri/migrations/` as timestamped `.sql` files; SQLx runs them
 automatically on app startup (`DB::run_migrations`).
 
-To run the real app without touching the user's todos, give it another identifier, e.g.
-`cargo tauri dev --config '{"identifier":"com.tododay.scratch"}'`.
+### The user's real todos
+
+`cargo tauri dev`, a release build and the copy in `/Applications` all have the identifier
+`com.tododay.dev`, so they all open the same real database.
+
+- To run the app without touching it, give it another identifier, e.g.
+  `cargo tauri dev --config '{"identifier":"com.tododay.scratch"}'`, or start a built binary with `HOME`
+  set to an empty folder.
+- Never run a new migration against it unless the user agrees. An app refuses a database with a migration
+  it doesn't know (`VersionMissing`), and `lib.rs` unwraps that, so the installed app would stop opening
+  until it's replaced with a newer build.
+- Never change the identifier: it names the folder the data is in, so the app would start out empty.
+- Building doesn't update the copy in `/Applications`. Ask before replacing it.
 
 ## Architecture
 
@@ -79,6 +93,11 @@ a mirror to update, not the primary read path for interactions:
 Commands return `Result<_, DbError>`, which rejects the `invoke` promise with a message. Don't turn
 an error into an empty value: the frontend would show an empty list and save over the real order. A
 failed write isn't retried; `Syncer` says so for the rest of the session.
+
+Saves are sent without waiting for each other, and can overtake one another if sent within about a
+millisecond: ticking a todo straight after adding it was lost in 57 tries of 60, without an error, because
+an `UPDATE` that matches no rows succeeds. No one clicks that fast, but code can. Anything that changes
+several todos at once (an import, say) needs one command with one transaction.
 
 ### Day rollover (`src-tauri/src/sql.rs::ensure_day_started`)
 
@@ -125,7 +144,8 @@ the old icon's orange (#FF9100). Mint and yellow sheets alternate by day.
 - The icon is the same pad: `assets/icon.svg`, with `icon-small.svg` for 32px and under, except on
   macOS. Don't edit the files in `src-tauri/icons`: change the drawings and run `npm run icons`. macOS 26
   puts an icon on a grey plate if it isn't a rounded square, or has its own 16 or 32px pictures, so the
-  pad fills the square and `icon.icns` leaves those out. (`assets/*.afdesign` are the
+  pad fills the square and `icon.icns` leaves those out. See how macOS really draws it with
+  `scripts/mac-icon.swift`. (`assets/*.afdesign` are the
   originals of the old orange icon and banner.)
 - WebKit doesn't send `loadingdone` for fonts (use `document.fonts.ready`), and sometimes draws blurred
   inset shadows wrongly (use gradients).
