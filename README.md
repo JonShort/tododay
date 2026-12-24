@@ -43,6 +43,8 @@ To run the development server (includes hot reloading on file changes):
 cargo tauri dev
 ```
 
+This has its own database, `tododay-dev.db`, so it doesn't show or change the todos in an installed tododay.
+
 To package the application:
 
 ```bash

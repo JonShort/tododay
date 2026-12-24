@@ -53,15 +53,17 @@ automatically on app startup (`DB::run_migrations`).
 
 ### The user's real todos
 
-`cargo tauri dev`, a release build and the copy in `/Applications` all have the identifier
-`com.tododay.dev`, so they all open the same real database.
+Development and debug builds use `tododay-dev.db`, so `cargo tauri dev` is safe (`DB_FILE_NAME` in
+`sql.rs`). A release build uses `tododay.db`, the same real database as the copy in `/Applications`, even
+when it's run from `target/release`. Both files are in the folder for `com.tododay.dev` in
+`~/Library/Application Support`. To start again with an empty development database, delete
+`tododay-dev.db`.
 
-- To run the app without touching it, give it another identifier, e.g.
-  `cargo tauri dev --config '{"identifier":"com.tododay.scratch"}'`, or start a built binary with `HOME`
-  set to an empty folder.
-- Never run a new migration against it unless the user agrees. An app refuses a database with a migration
-  it doesn't know (`VersionMissing`), and `lib.rs` unwraps that, so the installed app would stop opening
-  until it's replaced with a newer build.
+- To run a release build without touching the real todos, start its binary with `HOME` set to a folder
+  that has an empty `Library/Application Support` in it. Without that, it quits at startup.
+- Before replacing the installed app with one that has a new migration, copy `tododay.db`. An app refuses a
+  database with a migration it doesn't know (`VersionMissing`), and `lib.rs` unwraps that, so an older
+  version can't open it again.
 - Never change the identifier: it names the folder the data is in, so the app would start out empty.
 - Building doesn't update the copy in `/Applications`. Ask before replacing it.
 

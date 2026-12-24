@@ -6,6 +6,8 @@ This project uses a [SQLite](https://sqlite.org/index.html) database to store to
 - Supports migrations for future changes without user-intervention
 - Relational, simplifying some logic around dates
 
+The database is `tododay.db`, in the app's data folder (`~/Library/Application Support/com.tododay.dev` on macOS). Development builds use `tododay-dev.db` in the same folder instead.
+
 ## Schema
 
 There are three tables:

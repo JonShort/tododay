@@ -7,6 +7,14 @@ use tauri::{App, Manager};
 
 use chrono::Datelike;
 
+/// Development builds have a database of their own, so that they can't harm the
+/// real todos. A new migration would stop the installed app from opening them
+const DB_FILE_NAME: &str = if cfg!(debug_assertions) || tauri::is_dev() {
+    "tododay-dev.db"
+} else {
+    "tododay.db"
+};
+
 #[derive(Debug)]
 pub struct DB {
     connection_pool: Pool<Sqlite>,
@@ -28,7 +36,7 @@ impl DB {
             fs::create_dir(&app_data_dir)?;
         }
 
-        Ok(Self::open(&app_data_dir.join("tododay.db")))
+        Ok(Self::open(&app_data_dir.join(DB_FILE_NAME)))
     }
 
     fn open(sqlite_db_path: &Path) -> Self {
